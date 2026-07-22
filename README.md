@@ -10,14 +10,14 @@ No build step. Serve the project root over HTTP (required for frame loading — 
 # Python
 python3 -m http.server 8766
 
-Vercel: https://porsche-911-beta.vercel.app/
-
 
 # Node
 npx serve . -p 8766
 ```
 
 Then open **http://localhost:8766**
+
+Vercel: https://porsche-911-beta.vercel.app/
 
 ## Project structure
 
