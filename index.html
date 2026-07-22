@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Porsche 911 — The Road Is Yours</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent: #bf0015;
+      --ink: #fff;
+      --ink-dim: rgba(255,255,255,0.55);
+      --ease: cubic-bezier(0.25, 0, 0.1, 1);
+    }
+
+    html, body {
+      background: #000;
+      color: var(--ink);
+      font-family: 'Helvetica Neue', Arial, -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    /* ── Loading ── */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      z-index: 2000;
+      transition: opacity 0.7s var(--ease);
+    }
+    #loading.done { opacity: 0; pointer-events: none; }
+
+    .load-word {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.38em;
+      text-transform: uppercase;
+    }
+    .load-track {
+      width: 180px;
+      height: 1px;
+      background: rgba(255,255,255,0.12);
+      position: relative;
+    }
+    .load-fill {
+      position: absolute;
+      top: 0; left: 0;
+      height: 1px;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.15s linear;
+    }
+    .load-pct {
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--ink-dim);
+    }
+
+    /* ── Scroll track ── */
+    #scroll-track {
+      position: relative;
+      height: 600vh;
+    }
+
+    #sticky {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #000;
+    }
+
+    /* ── Canvas ── */
+    #canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Vignette ── */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to bottom,
+          rgba(0,0,0,0.52) 0%,
+          rgba(0,0,0,0)    20%,
+          rgba(0,0,0,0)    62%,
+          rgba(0,0,0,0.62) 100%),
+        linear-gradient(to right,
+          rgba(0,0,0,0.42) 0%,
+          rgba(0,0,0,0)    50%);
+      z-index: 2;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 30px 48px;
+    }
+    .wordmark {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 36px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--ink); }
+
+    /* ── Copy ── */
+    .copy {
+      position: absolute;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s var(--ease), transform 0.65s var(--ease);
+    }
+    .copy.in  { opacity: 1; pointer-events: auto; }
+
+    /* positions */
+    #s1 { top: 18%; left: 48px; transform: translateY(16px); }
+    #s1.in { transform: translateY(0); }
+
+    #s2 { bottom: 22%; left: 48px; transform: translateY(16px); }
+    #s2.in { transform: translateY(0); }
+
+    #s3 {
+      top: 50%; left: 50%;
+      text-align: center;
+      max-width: 560px;
+      transform: translate(-50%, calc(-50% + 16px));
+    }
+    #s3.in { transform: translate(-50%, -50%); }
+
+    #s4 { bottom: 18%; right: 48px; text-align: right; transform: translateY(16px); }
+    #s4.in { transform: translateY(0); }
+
+    /* type */
+    .eyebrow {
+      font-size: 0.67rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(191,0,21,0.45);
+      display: inline-block;
+    }
+    .big { font-size: clamp(4rem, 10vw, 8.5rem); font-weight: 200; line-height: 0.9; letter-spacing: -0.03em; margin-bottom: 18px; }
+    .h2  { font-size: clamp(2rem, 4.5vw, 3.8rem); font-weight: 200; line-height: 1.04; letter-spacing: -0.015em; margin-bottom: 16px; text-shadow: 0 2px 24px rgba(0,0,0,0.7); }
+    .sub { font-size: 0.93rem; font-weight: 300; color: var(--ink-dim); line-height: 1.65; max-width: 340px; text-shadow: 0 1px 8px rgba(0,0,0,0.8); }
+    .price { font-size: 0.75rem; letter-spacing: 0.1em; color: var(--ink-dim); text-transform: uppercase; margin-bottom: 22px; }
+
+    .btn {
+      display: inline-block;
+      padding: 13px 34px;
+      font-size: 0.7rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-decoration: none;
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: var(--ink);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn:hover { background: #a0001a; border-color: #a0001a; }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--ink-dim);
+      margin-left: 14px;
+    }
+    .btn-ghost:hover { background: var(--ink); color: #000; border-color: var(--ink); }
+
+    /* ── Progress bar ── */
+    #prog {
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 2px;
+      background: var(--accent);
+      width: 0%;
+      z-index: 10;
+      will-change: width;
+    }
+
+    /* ── Scroll hint ── */
+    #hint {
+      position: absolute;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.5s;
+    }
+    #hint.gone { opacity: 0; pointer-events: none; }
+    .hint-text { font-size: 0.6rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--ink-dim); }
+    .hint-line { width: 1px; height: 42px; background: linear-gradient(to bottom, var(--ink-dim), transparent); animation: fall 1.9s ease-in-out infinite; }
+    @keyframes fall {
+      0%, 100% { opacity: 0; transform: scaleY(0); transform-origin: top; }
+      40%, 60%  { opacity: 1; transform: scaleY(1); transform-origin: top; }
+    }
+
+    /* ── Specs bridge ── */
+    .specs-bridge {
+      background: #070707;
+      padding: 0 48px 0;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .bridge-rule {
+      border: none;
+      border-top: 1px solid #1e1e1e;
+      margin-bottom: 72px;
+    }
+
+    /* ── Specs ── */
+    #specs {
+      background: #070707;
+      padding: 72px 48px 120px;
+    }
+    .specs-in { max-width: 1200px; margin: 0 auto; }
+    .spec-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 72px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid #1e1e1e;
+    }
+    .spec-top {
+      font-size: 0.67rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .spec-model {
+      font-size: 0.67rem;
+      letter-spacing: 0.12em;
+      color: var(--ink-dim);
+      text-transform: uppercase;
+    }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin-bottom: 72px;
+    }
+    .spec-cell {
+      padding-right: 32px;
+      border-right: 1px solid #1e1e1e;
+      padding-left: 32px;
+    }
+    .spec-cell:first-child { padding-left: 0; }
+    .spec-cell:last-child { border-right: none; }
+    .spec-n { font-size: clamp(2rem, 3.5vw, 3rem); font-weight: 200; letter-spacing: -0.02em; margin-bottom: 5px; }
+    .spec-u { font-size: 0.67rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; padding-top: 6px; border-top: 1px solid rgba(191,0,21,0.3); display: inline-block; }
+    .spec-d { font-size: 0.78rem; color: var(--ink-dim); line-height: 1.6; }
+    .spec-btns { display: flex; flex-wrap: wrap; gap: 14px; padding-top: 64px; border-top: 1px solid #1e1e1e; }
+
+    /* ── Footer ── */
+    footer {
+      background: #000;
+      border-top: 1px solid #181818;
+      padding: 38px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .fc { font-size: 0.68rem; letter-spacing: 0.08em; color: var(--ink-dim); }
+
+    /* ── Reduced motion ── */
+    @media (prefers-reduced-motion: reduce) {
+      .copy { transition: none; }
+      .hint-line { animation: none; }
+    }
+
+    /* ── Mobile ── */
+    @media (max-width: 680px) {
+      nav { padding: 20px 20px; }
+      .nav-links { display: none; }
+      #s1, #s2, #s4 { left: 20px; right: 20px; text-align: left; }
+      #s3 { left: 20px; right: 20px; text-align: left; top: auto; bottom: 28%; transform: translateY(16px); }
+      #s3.in { transform: translateY(0); }
+      #s4 { right: auto; }
+      .spec-grid { grid-template-columns: 1fr 1fr; }
+      .spec-cell { padding-left: 0; border-right: none; border-bottom: 1px solid #1e1e1e; padding-bottom: 32px; margin-bottom: 32px; padding-right: 0; }
+      .spec-cell:last-child { border-bottom: none; margin-bottom: 0; }
+      .spec-header { flex-direction: column; gap: 8px; }
+      #specs { padding: 60px 20px 80px; }
+      footer { padding: 30px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <div class="load-word">Porsche</div>
+  <div class="load-track"><div class="load-fill" id="load-fill"></div></div>
+  <div class="load-pct" id="load-pct">0%</div>
+</div>
+
+<!-- Scroll film -->
+<div id="scroll-track">
+  <div id="sticky">
+    <canvas id="canvas"></canvas>
+    <div id="vignette"></div>
+
+    <nav>
+      <a class="wordmark" href="#">Porsche</a>
+      <ul class="nav-links">
+        <li><a href="#">Models</a></li>
+        <li><a href="#">Experiences</a></li>
+        <li><a href="#">Configure</a></li>
+        <li><a href="#">Dealers</a></li>
+      </ul>
+    </nav>
+
+    <!-- 1 · Rear -->
+    <div class="copy" id="s1">
+      <div class="eyebrow">Since 1963</div>
+      <div class="big">911.</div>
+      <p class="sub">Sixty years of pure intent.<br>Perfected every generation. Unchanged in soul.</p>
+    </div>
+
+    <!-- 2 · Interior -->
+    <div class="copy" id="s2">
+      <div class="eyebrow">Handcrafted cockpit</div>
+      <div class="h2">Every detail<br>engineered for<br>the driver.</div>
+    </div>
+
+    <!-- 3 · Front day -->
+    <div class="copy" id="s3">
+      <div class="eyebrow">3.0L Twin-Turbo · 379 PS</div>
+      <div class="h2">The road<br>answers to you.</div>
+    </div>
+
+    <!-- 4 · Night CTA -->
+    <div class="copy" id="s4">
+      <div class="eyebrow">2025 Porsche 911 Carrera</div>
+      <div class="h2">There is no<br>substitute.</div>
+      <p class="price">From $114,100</p>
+      <a href="#" class="btn">Configure yours</a>
+      <a href="#specs" class="btn btn-ghost">Explore specs</a>
+    </div>
+
+    <div id="prog"></div>
+
+    <div id="hint">
+      <span class="hint-text">Scroll</span>
+      <div class="hint-line"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Specs -->
+<section id="specs">
+  <div class="specs-in">
+    <div class="spec-header">
+      <div class="spec-top">Performance</div>
+      <div class="spec-model">2025 Porsche 911 Carrera · 992.2</div>
+    </div>
+    <div class="spec-grid">
+      <div class="spec-cell">
+        <div class="spec-n">379</div>
+        <div class="spec-u">PS / 373 hp</div>
+        <div class="spec-d">3.0L twin-turbo horizontally-opposed flat-six</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-n">4.1<small style="font-size:0.5em">s</small></div>
+        <div class="spec-u">0 – 100 km/h</div>
+        <div class="spec-d">3.4 s with Sport Chrono Package + PDK</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-n">293</div>
+        <div class="spec-u">km/h top speed</div>
+        <div class="spec-d">182 mph. The forest has no ceiling.</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-n">2,981</div>
+        <div class="spec-u">cc displacement</div>
+        <div class="spec-d">Six cylinders. Horizontally opposed. Air-cooled in spirit.</div>
+      </div>
+    </div>
+    <div class="spec-btns">
+      <a href="#" class="btn">Build your 911</a>
+      <a href="#" class="btn btn-ghost">Find a dealer</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="fc">© 2025 Porsche AG. All rights reserved.</span>
+  <span class="fc">Porsche 911 Carrera · 992.2</span>
+  <span class="fc">Fuel consumption figures subject to applicable measurement regulations.</span>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var TOTAL = 240;
+  var frames = new Array(TOTAL);
+  var loaded = 0;
+  var ready  = false;
+
+  var canvas    = document.getElementById('canvas');
+  var ctx       = canvas.getContext('2d');
+  var track     = document.getElementById('scroll-track');
+  var prog      = document.getElementById('prog');
+  var hint      = document.getElementById('hint');
+  var loadFill  = document.getElementById('load-fill');
+  var loadPct   = document.getElementById('load-pct');
+  var loadEl    = document.getElementById('loading');
+
+  var lastFrame = -1;
+  var hintGone  = false;
+
+  // Copy sections: [start%, end%] of scroll range, mapped to frame range
+  var sections = [
+    { el: document.getElementById('s1'), a: 0.00, b: 0.22 },
+    { el: document.getElementById('s2'), a: 0.28, b: 0.52 },
+    { el: document.getElementById('s3'), a: 0.57, b: 0.77 },
+    { el: document.getElementById('s4'), a: 0.83, b: 1.00 },
+  ];
+
+  // ── Canvas sizing (DPR-aware) ─────────────────────────
+  var dpr = window.devicePixelRatio || 1;
+
+  function resizeCanvas() {
+    dpr = window.devicePixelRatio || 1;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    canvas.width  = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width  = w + 'px';
+    canvas.style.height = h + 'px';
+    // Redraw current frame after resize
+    if (lastFrame >= 0 && frames[lastFrame] && frames[lastFrame].complete) {
+      paintFrame(lastFrame);
+    }
+  }
+
+  // ── Draw frame (cover-fit) ────────────────────────────
+  function paintFrame(idx) {
+    var img = frames[idx];
+    if (!img || !img.complete || !img.naturalWidth) return;
+    var cw = canvas.width, ch = canvas.height;
+    var iw = img.naturalWidth,  ih = img.naturalHeight;
+    var scale = Math.max(cw / iw, ch / ih);
+    var sw = iw * scale, sh = ih * scale;
+    var sx = (cw - sw) * 0.5, sy = (ch - sh) * 0.5;
+    ctx.drawImage(img, sx, sy, sw, sh);
+  }
+
+  // ── Scroll ────────────────────────────────────────────
+  function getProgress() {
+    var scrolled = window.scrollY - track.offsetTop;
+    var range    = track.offsetHeight - window.innerHeight;
+    return range > 0 ? Math.max(0, Math.min(1, scrolled / range)) : 0;
+  }
+
+  function updateCopy(p) {
+    for (var i = 0; i < sections.length; i++) {
+      var s = sections[i];
+      s.el.classList.toggle('in', p >= s.a && p <= s.b);
+    }
+  }
+
+  window.addEventListener('scroll', function () {
+    if (!ready) return;
+    var p = getProgress();
+
+    if (!hintGone && p > 0.01) {
+      hintGone = true;
+      hint.classList.add('gone');
+    }
+
+    var idx = Math.min(TOTAL - 1, Math.round(p * (TOTAL - 1)));
+    if (idx !== lastFrame) {
+      lastFrame = idx;
+      paintFrame(idx);
+    }
+
+    prog.style.width = (p * 100) + '%';
+    updateCopy(p);
+  }, { passive: true });
+
+  // Resize: keep canvas properly sized
+  var resizeTimer;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeCanvas, 80);
+  });
+
+  // ── Frame loading ─────────────────────────────────────
+  function frameUrl(i) {
+    return 'assets/frames/frame' + (i < 10 ? '00' : i < 100 ? '0' : '') + i + '.jpg';
+  }
+
+  function onLoad() {
+    loaded++;
+    var pct = Math.round(loaded / TOTAL * 100);
+    loadFill.style.width = pct + '%';
+    loadPct.textContent  = pct + '%';
+
+    if (loaded === TOTAL) {
+      ready = true;
+      loadEl.classList.add('done');
+      setTimeout(function () { if (loadEl.parentNode) loadEl.parentNode.removeChild(loadEl); }, 800);
+      // Paint first frame
+      lastFrame = 0;
+      paintFrame(0);
+      updateCopy(0);
+    }
+  }
+
+  // Init canvas size first
+  resizeCanvas();
+
+  // Paint frame 1 immediately as placeholder
+  var first = new Image();
+  first.onload = function () {
+    frames[0] = first;
+    paintFrame(0);
+  };
+  first.src = frameUrl(1);
+
+  // Load all frames (staggered to avoid network storm)
+  for (var i = 1; i <= TOTAL; i++) {
+    (function (n) {
+      var img = new Image();
+      img.onload  = onLoad;
+      img.onerror = onLoad; // count errors so loading bar still completes
+      // frames array is 0-indexed but files are 1-indexed
+      frames[n - 1] = img;
+      img.src = frameUrl(n);
+    })(i);
+  }
+
+  // First frame already started above; re-assign to keep array consistent
+  frames[0] = first;
+
+}());
+</script>
+
+</body>
+</html>
